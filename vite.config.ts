@@ -5,9 +5,18 @@ import { defineConfig } from 'vite';
 const here = (path: string) => resolve(import.meta.dirname, path);
 
 // ライブラリは src/、サンプルサイトは demo/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	root: here('demo'),
-	plugins: [svelte()],
+	plugins: [
+		svelte({
+			// Svelte の警告 (a11y など) が出たらビルドを失敗にする (開発サーバーでは表示だけ)。
+			// サンプルはライブラリを読むので、src/ の警告もここで拾う
+			onwarn(warning, handler) {
+				handler(warning);
+				if (command === 'build') process.exitCode = 1;
+			}
+		})
+	],
 	resolve: {
 		// サンプルからも利用者と同じパッケージ名で読み込む
 		alias: { 'svelte-slider': here('src/index.ts') }
@@ -16,4 +25,4 @@ export default defineConfig({
 	base: './',
 	// dist/ はライブラリ(svelte-package)の出力先なので、サンプルサイトは build/ へ
 	build: { outDir: here('build'), emptyOutDir: true }
-});
+}));
