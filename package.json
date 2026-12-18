@@ -38,12 +38,12 @@
 		"svelte": "^5.29.0"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.66.0",
+		"@playwright/test": "^1.66.1",
 		"@sveltejs/package": "^3.0.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@sveti/blades": "^3.1.4",
 		"@types/node": "^26.6.12",
-		"@typescript/native": "npm:typescript@7",
+		"@typescript/native": "npm:typescript@7.1.2",
 		"publint": "^0.3.25",
 		"svelte": "^5.61.1",
 		"svelte-check": "^4.8.1",
