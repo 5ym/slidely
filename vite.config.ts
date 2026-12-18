@@ -19,7 +19,7 @@ export default defineConfig(({ command }) => ({
 	],
 	resolve: {
 		// サンプルからも利用者と同じパッケージ名で読み込む
-		alias: { 'svelte-slider': here('src/index.ts') }
+		alias: { 'slidely': here('src/index.ts') }
 	},
 	// 相対パスにして GitHub Pages 等にそのまま置けるようにする
 	base: './',

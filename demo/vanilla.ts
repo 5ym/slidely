@@ -1,5 +1,5 @@
 import './app.css';
-import { autoInit, createSlider } from 'svelte-slider';
+import { autoInit, createSlider } from 'slidely';
 
 // 基本: createSlider で付けて、subscribe で状態を表示に反映する
 const hero = createSlider(document.querySelector('#hero')!, { autoplay: 4000 });

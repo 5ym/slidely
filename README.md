@@ -1,11 +1,11 @@
-# svelte-slider
+# slidely
 
-A headless slider on native CSS scroll-snap: only touch, pen and mouse drags are taken over by JS, and a flick settles in a time matched to the release velocity (the faster the flick, the sooner it lands). No framework required.
+A headless slider whose flicks land faster the harder you flick: on release, the settle time (80–350 ms) is set so the initial speed matches your finger. Everything else is native CSS scroll-snap; JS takes over only touch, pen and mouse drags. No framework required.
 
 フリックの速さに合わせて素早く収まる、ヘッドレスのスライダー。土台はブラウザのスクロールと CSS scroll-snap で、
 指(タッチ・ペン)とマウスのドラッグだけ JS が受け持ちます。フレームワークに依存しません。
 
-動作サンプル: https://5ym.github.io/svelte-slider/(フレームワークなし: [vanilla.html](https://5ym.github.io/svelte-slider/vanilla.html))
+動作サンプル: https://5ym.github.io/slidely/(フレームワークなし: [vanilla.html](https://5ym.github.io/slidely/vanilla.html))
 
 ## 仕組み
 
@@ -27,11 +27,11 @@ JS が読み込まれる前も、基本の CSS(`slidely.css`)があればブラ�
 
 ## インストール
 
-npm には公開していません。GitHub の `release` ブランチ(ビルド済み)から入れます。`#v5.0.0` のようにタグで固定できます。
+npm には公開していません。GitHub の `release` ブランチ(ビルド済み)から入れます。`#v6.0.0` のようにタグで固定できます。
 
 ```shell
-bun add github:5ym/svelte-slider#release
-npm i --allow-git=root github:5ym/svelte-slider#release   # npm 12 以降は --allow-git=root が必要
+bun add github:5ym/slidely#release
+npm i --allow-git=root github:5ym/slidely#release   # npm 12 以降は --allow-git=root が必要
 ```
 
 ビルドしない場合は `dist/slidely.js`(依存なしの ESM 1 ファイル、型は `slidely.d.ts`)と `dist/slidely.css` を
@@ -82,7 +82,7 @@ JS から付けるときは `createSlider(root, { autoplay, rewind, duration })`
 
 ```svelte
 <script lang="ts">
-	import { createSlider } from 'svelte-slider';
+	import { createSlider } from 'slidely';
 	let index = $state(0);
 	const slidely = (node: HTMLElement) => {
 		const s = createSlider(node, { autoplay: 4000 });
@@ -97,8 +97,9 @@ JS から付けるときは `createSlider(root, { autoplay, rewind, duration })`
 </section>
 ```
 
-### v4 からの移行
+### v4 からの移行(v5・v6)
 
+- パッケージ名は `svelte-slider` から `slidely` に変わりました(v6)
 - Svelte 用の `Slider` クラスはなくなりました。上のように `createSlider` と `data-slidely-*` 属性を使います
 - CSS のフックの属性 `data-slider-viewport` / `data-slider-slide` → `data-slidely-viewport` / `data-slidely-slide`
 

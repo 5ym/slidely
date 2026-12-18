@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createSlider, type SliderCore, type SliderOptions } from 'svelte-slider';
+	import { createSlider, type SliderCore, type SliderOptions } from 'slidely';
 	import type { Attachment } from 'svelte/attachments';
 
 	/** createSlider を {@attach} で付け、状態の変化を $state に写す */
@@ -27,7 +27,7 @@
 
 <main class="container">
 	<hgroup>
-		<h1>Svelte Slider</h1>
+		<h1>slidely</h1>
 		<p>
 			フリックの速さに合わせて素早く収まる、scroll-snap ベースのヘッドレススライダー。サンプルは Blades CSS でスタイリングしています。
 			このページは Svelte から、<a href="./vanilla.html">こちら</a>はフレームワークなしで同じ API を使っています。

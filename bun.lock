@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "svelte-slider",
+      "name": "slidely",
       "devDependencies": {
         "@playwright/test": "^1.66.1",
         "@sveltejs/package": "^3.0.3",

@@ -57,7 +57,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # `npm i github:5ym/svelte-slider#release` のように直接インストールできるようにする
+  # `npm i github:5ym/slidely#release` のように直接インストールできるようにする
   release:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/m'

@@ -1,6 +1,6 @@
 {
-	"name": "svelte-slider",
-	"version": "5.0.0",
+	"name": "slidely",
+	"version": "6.0.0",
 	"type": "module",
 	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのフレームワーク非依存のヘッドレススライダー",
 	"keywords": [
@@ -12,8 +12,8 @@
 		"vanilla"
 	],
 	"license": "MIT",
-	"repository": "github:5ym/svelte-slider",
-	"homepage": "https://5ym.github.io/svelte-slider/",
+	"repository": "github:5ym/slidely",
+	"homepage": "https://5ym.github.io/slidely/",
 	"files": [
 		"dist"
 	],
