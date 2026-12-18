@@ -40,6 +40,7 @@
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
 		"@sveltejs/package": "^3.0.3",
+		"@sveltejs/ts-content-mapper": "^0.2.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@sveti/blades": "^3.1.4",
 		"@types/node": "^26.6.12",

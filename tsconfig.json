@@ -1,4 +1,6 @@
 {
+	// TypeScript 7.1 からは、これが無いと svelte-check --tsgo が .svelte を検査しない
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",
 		"lib": ["ES2023", "DOM", "DOM.Iterable"],
