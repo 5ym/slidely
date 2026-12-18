@@ -1,0 +1,16 @@
+:where([data-slidely-viewport]) {
+	display: flex;
+	position: relative;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+:where([data-slidely-viewport])::-webkit-scrollbar {
+	display: none;
+}
+:where([data-slidely-slide]) {
+	flex-shrink: 0;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+}
