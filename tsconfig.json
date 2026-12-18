@@ -14,7 +14,8 @@
 		"verbatimModuleSyntax": true,
 		"types": ["svelte", "vite/client", "bun"],
 		"paths": {
-			"svelte-slider": ["./src/index.ts"]
+			"svelte-slider": ["./src/index.ts"],
+			"svelte-slider/svelte": ["./src/svelte.svelte.ts"]
 		}
 	},
 	"include": [

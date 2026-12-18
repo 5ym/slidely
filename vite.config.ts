@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 
 const here = (path: string) => resolve(import.meta.dirname, path);
 
-// ライブラリは src/、サンプルサイトは demo/
+// ライブラリは src/、サンプルサイトは demo/(Svelte 版と、フレームワークなしの vanilla.html)
 export default defineConfig(({ command }) => ({
 	root: here('demo'),
 	plugins: [
@@ -19,10 +19,17 @@ export default defineConfig(({ command }) => ({
 	],
 	resolve: {
 		// サンプルからも利用者と同じパッケージ名で読み込む
-		alias: { 'svelte-slider': here('src/index.ts') }
+		alias: [
+			{ find: /^svelte-slider$/, replacement: here('src/index.ts') },
+			{ find: /^svelte-slider\/svelte$/, replacement: here('src/svelte.svelte.ts') }
+		]
 	},
 	// 相対パスにして GitHub Pages 等にそのまま置けるようにする
 	base: './',
 	// dist/ はライブラリ(svelte-package)の出力先なので、サンプルサイトは build/ へ
-	build: { outDir: here('build'), emptyOutDir: true }
+	build: {
+		outDir: here('build'),
+		emptyOutDir: true,
+		rollupOptions: { input: [here('demo/index.html'), here('demo/vanilla.html')] }
+	}
 }));
