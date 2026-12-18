@@ -1,5 +1,5 @@
 {
-	// TypeScript 7.1 からは、これが無いと svelte-check --tsgo が .svelte を検査しない
+	// .svelte を TS に変換して tsc 7 に検査させる (scripts/typecheck.ts)
 	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",
@@ -12,7 +12,7 @@
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
 		"verbatimModuleSyntax": true,
-		"types": ["svelte", "vite/client", "node"],
+		"types": ["svelte", "vite/client", "bun"],
 		"paths": {
 			"svelte-slider": ["./src/index.ts"]
 		}
@@ -22,6 +22,7 @@
 		"demo/**/*.ts",
 		"demo/**/*.svelte",
 		"tests/**/*.ts",
+		"scripts/**/*.ts",
 		"vite.config.ts",
 		"playwright.config.ts"
 	]
