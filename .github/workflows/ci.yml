@@ -21,6 +21,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - run: bun run test:unit
       - run: bun run package
       - run: bun run lint:package
       - run: bun run build

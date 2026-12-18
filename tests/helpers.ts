@@ -10,7 +10,7 @@ export function carousel(page: Page, n = 0) {
 		/** aria-current の付いたドットの番号 */
 		index: () =>
 			root
-				.locator('.dot')
+				.locator('.dots > button')
 				.evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-current') === 'true')),
 		/** viewport の横スクロール量 (px) */
 		scroll: () => viewport.evaluate((v) => v.scrollLeft),
@@ -20,9 +20,15 @@ export function carousel(page: Page, n = 0) {
 	};
 }
 
+/** 同じテストを流すサンプル */
+export const demos = [
+	{ name: 'Svelte', path: './' },
+	{ name: 'フレームワークなし', path: './vanilla.html' }
+];
+
 /** 基本カルーセルの自動スライドを止めた状態でページを開く */
-export async function openWithoutAutoplay(page: Page) {
-	await page.goto('./');
+export async function openWithoutAutoplay(page: Page, path: string) {
+	await page.goto(path);
 	await page.locator('input[role=switch]').click();
 	await expect(page.locator('input[role=switch]')).not.toBeChecked();
 }

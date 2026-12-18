@@ -1,14 +1,15 @@
 {
 	"name": "svelte-slider",
-	"version": "4.1.0",
+	"version": "5.0.0",
 	"type": "module",
-	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのヘッドレス Svelte スライダー",
+	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのフレームワーク非依存のヘッドレススライダー",
 	"keywords": [
-		"svelte",
 		"slider",
 		"carousel",
 		"headless",
-		"swipe"
+		"swipe",
+		"scroll-snap",
+		"vanilla"
 	],
 	"license": "MIT",
 	"repository": "github:5ym/svelte-slider",
@@ -17,25 +18,26 @@
 		"dist"
 	],
 	"sideEffects": false,
-	"types": "./dist/index.d.ts",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js",
 			"default": "./dist/index.js"
-		}
+		},
+		"./slidely.js": {
+			"types": "./dist/slidely.d.ts",
+			"default": "./dist/slidely.js"
+		},
+		"./slidely.css": "./dist/slidely.css"
 	},
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
 		"preview": "vite preview",
-		"package": "svelte-package -i src",
+		"package": "svelte-package -i src && bun scripts/bundle.ts",
 		"lint:package": "publint",
 		"check": "bun scripts/typecheck.ts",
-		"test": "playwright test"
-	},
-	"peerDependencies": {
-		"svelte": "^5.29.0"
+		"test": "playwright test",
+		"test:unit": "bun test tests/unit"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",

@@ -1,6 +1,4 @@
-import { untrack } from 'svelte';
-import { createAttachmentKey, type Attachment } from 'svelte/attachments';
-import { on } from 'svelte/events';
+import { clamp, easeInOutCubic, easeOutQuad, nearest, release, rubberBand, snapPoints } from './motion.js';
 
 export interface SliderOptions {
 	/** 自動スライドの間隔 (ms)。0 で無効。既定 4000 */
@@ -11,8 +9,9 @@ export interface SliderOptions {
 	duration?: number;
 }
 
-/** これ以上の速度 (px/ms) で離したらフリックとみなす */
-const FLICK_VELOCITY = 0.3;
+/** 要素に付ける属性。false と undefined は外す */
+export type Attrs = Record<string, string | number | boolean | undefined>;
+
 /** ドラッグ開始とみなす移動量 (px)。これ未満はタップ扱い */
 const DRAG_THRESHOLD = 6;
 /**
@@ -20,8 +19,6 @@ const DRAG_THRESHOLD = 6;
  * フリックは離す直前に加速するので、長く取ると平均に引っ張られて遅く見積もってしまう
  */
 const VELOCITY_WINDOW = 40;
-const MIN_FLICK_DURATION = 80;
-const MAX_FLICK_DURATION = 350;
 /** scrollend が来ない環境向けに、最後の scroll からこの時間 (ms) でスクロール終了とみなす */
 const SCROLL_IDLE = 150;
 
@@ -29,8 +26,8 @@ const SCROLL_IDLE = 150;
  * スライダーの土台。ホイール・トラックパッド・キー操作・CSS の ::scroll-button などは
  * ブラウザのスクロールと scroll-snap に任せる。詳細度 0 なので利用側の CSS で上書きできる
  */
-const BASE_CSS = `
-:where([data-slider-viewport]) {
+export const BASE_CSS = `
+:where([data-slidely-viewport]) {
 	display: flex;
 	position: relative;
 	overflow-x: auto;
@@ -38,10 +35,10 @@ const BASE_CSS = `
 	scroll-snap-type: x mandatory;
 	scrollbar-width: none;
 }
-:where([data-slider-viewport])::-webkit-scrollbar {
+:where([data-slidely-viewport])::-webkit-scrollbar {
 	display: none;
 }
-:where([data-slider-slide]) {
+:where([data-slidely-slide]) {
 	flex-shrink: 0;
 	scroll-snap-align: start;
 	scroll-snap-stop: always;
@@ -61,49 +58,90 @@ function adoptBaseStyles() {
 	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-/** 等減速(初速 = 2 * 距離 / 時間)。cubic より終盤のもたつきが少ない */
-const easeOutQuad = (t: number) => 1 - (1 - t) ** 2;
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-
-/** 端を越えて引っ張ったときの抵抗(iOS のラバーバンド相当) */
-const rubberBand = (overshoot: number, size: number) =>
-	(1 - 1 / ((overshoot * 0.55) / size + 1)) * size;
-
 const reducedMotion = () =>
 	typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function on<E extends Event>(
+	target: EventTarget,
+	type: string,
+	fn: (e: E) => void,
+	options?: AddEventListenerOptions
+) {
+	target.addEventListener(type, fn as EventListener, options);
+	return () => target.removeEventListener(type, fn as EventListener, options);
+}
+
+/** attrs を要素に書く。false と undefined は外す */
+export function setAttrs(el: Element, attrs: Attrs) {
+	for (const [name, value] of Object.entries(attrs)) {
+		if (value === false || value === undefined) el.removeAttribute(name);
+		else el.setAttribute(name, value === true ? '' : String(value));
+	}
+}
 
 let uid = 0;
 
 /**
- * 見た目を持たないスライダー。状態と操作、要素に spread する属性だけを提供する。
- *
- * ```svelte
- * <section {...slider.root} aria-label="お知らせ">
- *   <div {...slider.viewport}>
- *     {#each items as item, i}<div {...slider.slide(i)}>…</div>{/each}
- *   </div>
- *   <button {...slider.prevButton}>前へ</button>
- *   <button {...slider.nextButton}>次へ</button>
- *   {#each { length: slider.count } as _, i}<button {...slider.dot(i)}></button>{/each}
- * </section>
- * ```
+ * フレームワークに依存しないスライダーの本体。状態と操作、要素に付ける属性を持つ。
+ * 要素は connectRoot / connectViewport でつなぎ、状態の変化は subscribe で受け取る。
+ * ふつうは createSlider / autoInit から使う
  */
-export class Slider {
+export class SliderCore {
 	/** 現在(ボタン等で移動中なら移動先)のスライド番号 */
-	index = $state(0);
+	get index() {
+		return this.#index;
+	}
 	/** スナップ位置の数(= ページ数)。スライド幅の合計が足りない分は末尾がまとめられる */
-	count = $state(0);
+	get count() {
+		return this.#count;
+	}
 	/** ユーザーがドラッグ中か(タッチ・ペン・マウス) */
-	dragging = $state(false);
-	/** 以下の設定は実行中にも変更できる。意味は SliderOptions を参照 */
-	autoplay = $state(4000);
-	rewind = $state(true);
-	duration = $state(400);
-	/** 自動スライドを手動で止めているか(再生/停止ボタン用) */
-	paused = $state(false);
+	get dragging() {
+		return this.#dragging;
+	}
 
-	#viewportId = `slider-${++uid}-viewport`;
+	/** 以下の設定は実行中にも変更できる。意味は SliderOptions を参照 */
+	get autoplay() {
+		return this.#autoplay;
+	}
+	set autoplay(v) {
+		this.#autoplay = v;
+		this.#emit();
+	}
+	get rewind() {
+		return this.#rewind;
+	}
+	set rewind(v) {
+		this.#rewind = v;
+		this.#emit();
+	}
+	get duration() {
+		return this.#duration;
+	}
+	set duration(v) {
+		this.#duration = v;
+		this.#emit();
+	}
+	/** 自動スライドを手動で止めているか(再生/停止ボタン用) */
+	get paused() {
+		return this.#paused;
+	}
+	set paused(v) {
+		this.#paused = v;
+		this.#emit();
+	}
+
+	#index = 0;
+	#count = 0;
+	#dragging = false;
+	#autoplay: number;
+	#rewind: boolean;
+	#duration: number;
+	#paused = false;
+
+	#listeners = new Set<() => void>();
+	#cleanups = new Set<() => void>();
+	#viewportId = `slidely-${++uid}-viewport`;
 	#viewport: HTMLElement | undefined;
 	#snaps: number[] = [];
 	#max = 0;
@@ -112,12 +150,17 @@ export class Slider {
 	/** JS で動かしている間は 0 以外。その間は途中の位置で index を書き換えない */
 	#raf = 0;
 	#idleTimer: ReturnType<typeof setTimeout> | undefined;
+	#autoplayTimer: ReturnType<typeof setTimeout> | undefined;
+	/** 自動スライドのタイマーを掛けたときの条件。変わったら掛け直す */
+	#autoplayKey = '';
+	/** 自動スライドは root をつないでいる間だけ動かす */
+	#rootConnected = false;
 
 	/** スクロール中か(ドラッグ・ホイール・ボタンによる移動を問わない) */
-	#scrolling = $state(false);
-	#hovered = $state(false);
-	#focused = $state(false);
-	#hidden = $state(false);
+	#scrolling = false;
+	#hovered = false;
+	#focused = false;
+	#hidden = false;
 
 	#gesture:
 		| {
@@ -134,13 +177,10 @@ export class Slider {
 		| undefined;
 	#suppressClick = false;
 
-	#rootKey = createAttachmentKey();
-	#viewportKey = createAttachmentKey();
-
 	constructor(options: SliderOptions = {}) {
-		this.autoplay = options.autoplay ?? this.autoplay;
-		this.rewind = options.rewind ?? this.rewind;
-		this.duration = options.duration ?? this.duration;
+		this.#autoplay = options.autoplay ?? 4000;
+		this.#rewind = options.rewind ?? true;
+		this.#duration = options.duration ?? 400;
 	}
 
 	get canPrev() {
@@ -165,6 +205,27 @@ export class Slider {
 		);
 	}
 
+	/** 状態が変わるたびに呼ばれる。戻り値で解除する */
+	subscribe(fn: () => void) {
+		this.#listeners.add(fn);
+		return () => void this.#listeners.delete(fn);
+	}
+
+	/** connect したものと subscribe をすべて外す */
+	destroy() {
+		for (const cleanup of this.#cleanups) cleanup();
+		this.#listeners.clear();
+	}
+
+	/** destroy で一緒に呼ぶ後始末を足す。戻り値を呼ぶと今すぐ後始末する */
+	track(cleanup: () => void) {
+		const once = () => {
+			if (this.#cleanups.delete(once)) cleanup();
+		};
+		this.#cleanups.add(once);
+		return once;
+	}
+
 	// ------------------------------------------------------------------
 	// 操作
 	// ------------------------------------------------------------------
@@ -181,101 +242,97 @@ export class Slider {
 
 	goTo(index: number, duration = this.duration) {
 		if (this.dragging || this.count === 0) return;
-		this.index = clamp(index, 0, this.count - 1);
+		this.#set({ index: clamp(index, 0, this.count - 1) });
 		this.#animateTo(this.#snaps[this.index], reducedMotion() ? 0 : duration, easeInOutCubic);
 	}
 
 	// ------------------------------------------------------------------
-	// 要素に spread する props
+	// 要素に付ける属性
 	// ------------------------------------------------------------------
 
-	get root() {
-		return {
-			role: 'region',
-			'aria-roledescription': 'carousel',
-			onpointerenter: this.#onHover,
-			onpointerleave: this.#onHover,
-			onfocusin: this.#onFocusIn,
-			onfocusout: this.#onFocusOut,
-			[this.#rootKey]: this.#attachRoot
-		};
+	rootAttrs(): Attrs {
+		return { role: 'region', 'aria-roledescription': 'carousel' };
 	}
 
-	get viewport() {
+	viewportAttrs(): Attrs {
 		return {
 			id: this.#viewportId,
 			// 矢印キーでのスクロールはブラウザに任せる
 			tabindex: 0,
-			onkeydown: this.#onKeydown,
 			'aria-live': this.playing ? 'off' : 'polite',
-			'data-slider-viewport': '',
-			'data-dragging': this.dragging || undefined,
-			[this.#viewportKey]: this.#attachViewport
-		} as const;
+			'data-slidely-viewport': true,
+			'data-dragging': this.dragging
+		};
 	}
 
-	slide(i: number) {
+	slideAttrs(i: number): Attrs {
 		return {
 			role: 'group',
 			'aria-roledescription': 'slide',
 			'aria-label': `${i + 1} / ${this.count}`,
-			'data-slider-slide': '',
-			'data-active': i === this.index || undefined
+			'data-slidely-slide': true,
+			'data-active': i === this.index
 		};
 	}
 
-	get prevButton() {
-		return { ...this.#button('前へ', () => this.prev()), disabled: !this.canPrev };
+	prevAttrs(): Attrs {
+		return { ...this.#button('前へ'), disabled: !this.canPrev };
 	}
 
-	get nextButton() {
-		return { ...this.#button('次へ', () => this.next()), disabled: !this.canNext };
+	nextAttrs(): Attrs {
+		return { ...this.#button('次へ'), disabled: !this.canNext };
 	}
 
-	dot(i: number) {
+	dotAttrs(i: number): Attrs {
 		const current = i === this.index;
 		return {
-			...this.#button(`スライド ${i + 1}`, () => this.goTo(i)),
-			'aria-current': current ? ('true' as const) : undefined,
-			'data-active': current || undefined
+			...this.#button(`スライド ${i + 1}`),
+			'aria-current': current ? 'true' : undefined,
+			'data-active': current
 		};
 	}
 
 	/** 再生/停止ボタン用 */
-	get playButton() {
+	playAttrs(): Attrs {
 		return {
 			type: 'button',
 			'aria-label': this.paused ? '自動スライドを再開' : '自動スライドを停止',
-			'aria-pressed': !this.paused,
-			onclick: () => (this.paused = !this.paused)
-		} as const;
+			'aria-pressed': String(!this.paused)
+		};
 	}
 
-	#button(label: string, onclick: () => void) {
-		return { type: 'button', 'aria-label': label, 'aria-controls': this.#viewportId, onclick } as const;
+	#button(label: string): Attrs {
+		return { type: 'button', 'aria-label': label, 'aria-controls': this.#viewportId };
 	}
 
 	// ------------------------------------------------------------------
-	// アタッチメント
+	// 要素とつなぐ
 	// ------------------------------------------------------------------
 
-	#attachRoot: Attachment<HTMLElement> = () => {
-		this.#hidden = document.hidden;
-
-		// 自動スライド。index が変わる(=何か操作された)たびにタイマーを掛け直す
-		$effect(() => {
-			if (!this.playing) return;
-			this.index;
-			const timer = setTimeout(() => this.next(), this.autoplay);
-			return () => clearTimeout(timer);
+	/** カルーセル全体。ホバー・フォーカス・タブ非表示の間は自動スライドを止める */
+	connectRoot(root: HTMLElement) {
+		this.#rootConnected = true;
+		if (!this.#set({ hidden: document.hidden })) this.#emit();
+		const offs = [
+			on(root, 'pointerenter', this.#onHover),
+			on(root, 'pointerleave', this.#onHover),
+			on(root, 'focusin', this.#onFocusIn),
+			on(root, 'focusout', this.#onFocusOut),
+			on(document, 'visibilitychange', () => this.#set({ hidden: document.hidden }))
+		];
+		return this.track(() => {
+			for (const off of offs) off();
+			this.#rootConnected = false;
+			this.#emit();
 		});
+	}
 
-		return on(document, 'visibilitychange', () => (this.#hidden = document.hidden));
-	};
-
-	#attachViewport: Attachment<HTMLElement> = (node) => {
+	/** スクロールするコンテナ。スライドを直接並べる */
+	connectViewport(node: HTMLElement) {
 		adoptBaseStyles();
 		this.#viewport = node;
+		// 利用側が付けた id があればそれを使う(aria-controls もそろえる)
+		if (node.id) this.#viewportId = node.id;
 		// 横方向の指の動きは JS で受け取り、ネイティブアプリのページングのように送る。
 		// 縦スクロールとピンチズームはブラウザに任せる(JS が動く前はネイティブのスワイプで動く)
 		node.style.touchAction = 'pan-y pinch-zoom';
@@ -290,7 +347,8 @@ export class Slider {
 			on(node, 'dragstart', (e) => e.preventDefault()),
 			on(node, 'scroll', this.#onScroll, { passive: true }),
 			on(node, 'scrollend', this.#onScrollEnd),
-			on(node, 'wheel', this.#onWheel, { passive: true })
+			on(node, 'wheel', this.#onWheel, { passive: true }),
+			on(node, 'keydown', this.#onKeydown)
 		];
 
 		const resize = new ResizeObserver(() => this.#measure());
@@ -301,13 +359,14 @@ export class Slider {
 		};
 		const mutation = new MutationObserver(() => {
 			observeChildren();
-			this.#measure();
+			// スライドの増減は count が変わらなくても知らせる(属性を付け直せるように)
+			if (!this.#measure()) this.#emit();
 		});
 		mutation.observe(node, { childList: true });
 		observeChildren();
 		this.#measure();
 
-		return () => {
+		return this.track(() => {
 			for (const off of offs) off();
 			resize.disconnect();
 			mutation.disconnect();
@@ -315,8 +374,49 @@ export class Slider {
 			this.#stop();
 			node.style.removeProperty('touch-action');
 			this.#viewport = undefined;
+		});
+	}
+
+	// ------------------------------------------------------------------
+	// 状態の更新と通知
+	// ------------------------------------------------------------------
+
+	#set(patch: {
+		index?: number;
+		count?: number;
+		dragging?: boolean;
+		scrolling?: boolean;
+		hovered?: boolean;
+		focused?: boolean;
+		hidden?: boolean;
+	}) {
+		let changed = false;
+		const update = <T>(cur: T, next: T | undefined) => {
+			if (next === undefined || next === cur) return cur;
+			changed = true;
+			return next;
 		};
-	};
+		this.#index = update(this.#index, patch.index);
+		this.#count = update(this.#count, patch.count);
+		this.#dragging = update(this.#dragging, patch.dragging);
+		this.#scrolling = update(this.#scrolling, patch.scrolling);
+		this.#hovered = update(this.#hovered, patch.hovered);
+		this.#focused = update(this.#focused, patch.focused);
+		this.#hidden = update(this.#hidden, patch.hidden);
+		if (changed) this.#emit();
+		return changed;
+	}
+
+	#emit() {
+		// 自動スライド。index が変わる(=何か操作された)たびにタイマーを掛け直す
+		const key = this.#rootConnected && this.playing ? `${this.index},${this.autoplay},${this.count}` : '';
+		if (key !== this.#autoplayKey) {
+			this.#autoplayKey = key;
+			clearTimeout(this.#autoplayTimer);
+			if (key) this.#autoplayTimer = setTimeout(() => this.next(), this.autoplay);
+		}
+		for (const fn of this.#listeners) fn();
+	}
 
 	// ------------------------------------------------------------------
 	// 位置計算とスクロール
@@ -324,28 +424,12 @@ export class Slider {
 
 	#measure() {
 		const viewport = this.#viewport;
-		if (!viewport) return;
-
+		if (!viewport) return false;
 		this.#max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-		// 各スライドの左端をスナップ位置にする。末尾で表示しきれない分は max にまとめる
-		const snaps: number[] = [];
-		for (const el of viewport.children as HTMLCollectionOf<HTMLElement>) {
-			const pos = Math.min(el.offsetLeft, this.#max);
-			if (snaps.length === 0 || pos - snaps[snaps.length - 1] > 1) snaps.push(pos);
-		}
-		this.#snaps = snaps;
-
-		untrack(() => {
-			this.count = snaps.length;
-			this.index = Math.min(this.index, Math.max(0, snaps.length - 1));
-		});
-	}
-
-	#nearest(pos: number) {
-		return this.#snaps.reduce(
-			(best, s, i, snaps) => (Math.abs(s - pos) < Math.abs(snaps[best] - pos) ? i : best),
-			0
-		);
+		const children = [...viewport.children] as HTMLElement[];
+		this.#snaps = snapPoints(children.map((el) => el.offsetLeft), this.#max);
+		const count = this.#snaps.length;
+		return this.#set({ count, index: Math.min(this.index, Math.max(0, count - 1)) });
 	}
 
 	/** 表示位置 (px)。端を越えて引っ張っている分も含む */
@@ -386,7 +470,7 @@ export class Slider {
 		const from = this.#pos();
 		const delta = target - from;
 		if (Math.abs(delta) < 0.5) duration = 0;
-		this.#scrolling = true;
+		this.#set({ scrolling: true });
 		this.#setFree(true);
 		const start = performance.now();
 		const step = (now = start) => {
@@ -399,41 +483,13 @@ export class Slider {
 		step();
 	}
 
-	/** 指を離したとき、速度 (px/ms, 右向き正) に応じて行き先を決めて送る */
-	#release(velocity: number, from: number) {
-		const pos = this.#pos();
-		const snaps = this.#snaps;
-		const speed = Math.abs(velocity);
-		let target = this.#nearest(pos);
-
-		if (speed > FLICK_VELOCITY) {
-			// フリック: 指の向きの次のスナップ位置へ
-			const forward = velocity < 0;
-			let i = forward
-				? snaps.findIndex((s) => s > pos + 1)
-				: snaps.findLastIndex((s) => s < pos - 1);
-			// 同じ向きへ移動中に再度フリックしたら、移動先のさらに次へ(連続フリック)
-			if (forward && snaps[from] > pos + 1) i = Math.min(from + 1, snaps.length - 1);
-			if (!forward && snaps[from] < pos - 1) i = Math.max(from - 1, 0);
-			if (i !== -1) target = i;
-		}
-
-		this.index = target;
-		const to = snaps[target] ?? 0;
-		const distance = Math.abs(to - pos);
-		// 初速 (2 * 距離 / 時間) が離した瞬間の指の速度と揃うように時間を決める
-		const duration =
-			speed > FLICK_VELOCITY
-				? clamp((2 * distance) / speed, MIN_FLICK_DURATION, MAX_FLICK_DURATION)
-				: clamp(distance * 1.2, MIN_FLICK_DURATION, this.duration);
-		this.#animateTo(to, duration, easeOutQuad);
-	}
-
 	#onScroll = () => {
 		const viewport = this.#viewport;
 		if (!viewport) return;
-		this.#scrolling = true;
-		if (!this.#raf && !this.#gesture) this.index = this.#nearest(viewport.scrollLeft);
+		this.#set({
+			scrolling: true,
+			index: !this.#raf && !this.#gesture ? nearest(this.#snaps, viewport.scrollLeft) : undefined
+		});
 		clearTimeout(this.#idleTimer);
 		this.#idleTimer = setTimeout(this.#onScrollEnd, SCROLL_IDLE);
 	};
@@ -446,9 +502,8 @@ export class Slider {
 		const viewport = this.#viewport;
 		if (!viewport || this.#gesture || this.#raf) return;
 		clearTimeout(this.#idleTimer);
-		this.#scrolling = false;
 		this.#setFree(false);
-		this.index = this.#nearest(viewport.scrollLeft);
+		this.#set({ scrolling: false, index: nearest(this.#snaps, viewport.scrollLeft) });
 	};
 
 	/** ホイール・トラックパッドで触られたら JS のアニメーションをやめてブラウザに渡す */
@@ -490,7 +545,7 @@ export class Slider {
 			if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
 			// 縦方向の動きが勝ったらスライド操作ではない
 			if (Math.abs(dy) > Math.abs(dx)) return this.#endGesture(0);
-			this.dragging = true;
+			this.#set({ dragging: true });
 			viewport.setPointerCapture(e.pointerId);
 			this.#setFree(true);
 			getSelection()?.removeAllRanges();
@@ -543,9 +598,10 @@ export class Slider {
 			return;
 		}
 		if (this.#viewport?.hasPointerCapture(g.id)) this.#viewport.releasePointerCapture(g.id);
-		this.dragging = false;
 		// 掴んで止めただけの場合も含め、必ずスナップ位置へ送る
-		this.#release(velocity, g.index);
+		const { target, duration } = release(velocity, this.#pos(), this.#snaps, g.index, this.duration);
+		this.#set({ dragging: false, index: target });
+		this.#animateTo(this.#snaps[target], duration, easeOutQuad);
 		// ドラッグ後に click が来なかった場合に備えて解除
 		setTimeout(() => (this.#suppressClick = false));
 	}
@@ -568,16 +624,16 @@ export class Slider {
 	};
 
 	#onHover = (e: PointerEvent) => {
-		if (e.pointerType === 'mouse') this.#hovered = e.type === 'pointerenter';
+		if (e.pointerType === 'mouse') this.#set({ hovered: e.type === 'pointerenter' });
 	};
 
 	// キーボード操作中だけ止める(クリック後のフォーカスで止まり続けないように)
 	#onFocusIn = (e: FocusEvent) => {
-		this.#focused = e.target instanceof Element && e.target.matches(':focus-visible');
+		this.#set({ focused: e.target instanceof Element && e.target.matches(':focus-visible') });
 	};
 
 	#onFocusOut = (e: FocusEvent) => {
 		const root = e.currentTarget as HTMLElement;
-		if (!root.contains(e.relatedTarget as Node | null)) this.#focused = false;
+		if (!root.contains(e.relatedTarget as Node | null)) this.#set({ focused: false });
 	};
 }
