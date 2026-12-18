@@ -2,14 +2,13 @@
 	"name": "svelte-slider",
 	"version": "5.0.0",
 	"type": "module",
-	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのヘッドレススライダー (フレームワーク非依存・Svelte 5 用の入口つき)",
+	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのフレームワーク非依存のヘッドレススライダー",
 	"keywords": [
 		"slider",
 		"carousel",
 		"headless",
 		"swipe",
 		"scroll-snap",
-		"svelte",
 		"vanilla"
 	],
 	"license": "MIT",
@@ -23,11 +22,6 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
-		},
-		"./svelte": {
-			"types": "./dist/svelte.svelte.d.ts",
-			"svelte": "./dist/svelte.svelte.js",
-			"default": "./dist/svelte.svelte.js"
 		},
 		"./slidely.js": {
 			"types": "./dist/slidely.d.ts",
@@ -44,14 +38,6 @@
 		"check": "bun scripts/typecheck.ts",
 		"test": "playwright test",
 		"test:unit": "bun test tests/unit"
-	},
-	"peerDependencies": {
-		"svelte": "^5.29.0"
-	},
-	"peerDependenciesMeta": {
-		"svelte": {
-			"optional": true
-		}
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",

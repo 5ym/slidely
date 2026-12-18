@@ -23,3 +23,6 @@ const counter = document.querySelector('#cards-counter')!;
 const renderCounter = () => (counter.textContent = `${cards.index + 1} / ${cards.count}`);
 cards.subscribe(renderCounter);
 renderCounter();
+
+// テスト (tests/vanilla.spec.ts) から呼べるように
+Object.assign(window, { slidely: { autoInit, createSlider } });

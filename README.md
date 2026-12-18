@@ -1,9 +1,9 @@
 # svelte-slider
 
-A headless slider on native CSS scroll-snap: only touch, pen and mouse drags are taken over by JS, and a flick settles in a time matched to the release velocity (the faster the flick, the sooner it lands). Framework-agnostic, with a Svelte 5 entry.
+A headless slider on native CSS scroll-snap: only touch, pen and mouse drags are taken over by JS, and a flick settles in a time matched to the release velocity (the faster the flick, the sooner it lands). No framework required.
 
 フリックの速さに合わせて素早く収まる、ヘッドレスのスライダー。土台はブラウザのスクロールと CSS scroll-snap で、
-指(タッチ・ペン)とマウスのドラッグだけ JS が受け持ちます。フレームワークに依存せず、Svelte 5 用の入口もあります。
+指(タッチ・ペン)とマウスのドラッグだけ JS が受け持ちます。フレームワークに依存しません。
 
 動作サンプル: https://5ym.github.io/svelte-slider/(フレームワークなし: [vanilla.html](https://5ym.github.io/svelte-slider/vanilla.html))
 
@@ -76,32 +76,30 @@ JS から付けるときは `createSlider(root, { autoplay, rewind, duration })`
 - 設定(実行中に変更可): `autoplay` / `paused` / `rewind` / `duration`
 - 操作: `next()` / `prev()` / `goTo(i)` / `subscribe(fn)`(状態が変わるたびに呼ぶ。戻り値で解除) / `destroy()`
 
-## 使い方(Svelte 5)
+## Svelte などのフレームワークから
 
-`svelte-slider/svelte` の `Slider` は状態をリアクティブに読め、要素へ spread する props を返します。Svelte 5.29 以上が必要です。
+同じ `createSlider` を要素に付けるだけです(Svelte 5 なら `{@attach}`)。
 
 ```svelte
 <script lang="ts">
-	import { Slider } from 'svelte-slider/svelte';
-	const slider = new Slider({ autoplay: 4000 });
+	import { createSlider } from 'svelte-slider';
+	let index = $state(0);
+	const slidely = (node: HTMLElement) => {
+		const s = createSlider(node, { autoplay: 4000 });
+		s.subscribe(() => (index = s.index));
+		return () => s.destroy();
+	};
 </script>
 
-<section {...slider.root} aria-label="お知らせ">
-	<div {...slider.viewport}>
-		{#each items as item, i}<div class="slide" {...slider.slide(i)}>…</div>{/each}
-	</div>
-	<button {...slider.prevButton}>前へ</button>
-	{#each { length: slider.count } as _, i}<button {...slider.dot(i)}></button>{/each}
-	<button {...slider.nextButton}>次へ</button>
+<section role="region" aria-label="お知らせ" {@attach slidely}>
+	<div data-slidely-viewport>{#each items as item}<div class="slide">…</div>{/each}</div>
+	<div data-slidely-dots></div>
 </section>
 ```
 
-props は `root` / `viewport` / `slide(i)` / `prevButton` / `nextButton` / `dot(i)` / `playButton`。`aria-label` は後ろに書けば上書きできます。
-状態・設定・操作は上と同じです。
-
 ### v4 からの移行
 
-- `import { Slider } from 'svelte-slider'` → `'svelte-slider/svelte'`
+- Svelte 用の `Slider` クラスはなくなりました。上のように `createSlider` と `data-slidely-*` 属性を使います
 - CSS のフックの属性 `data-slider-viewport` / `data-slider-slide` → `data-slidely-viewport` / `data-slidely-slide`
 
 ## 開発
@@ -113,7 +111,7 @@ bun run build      # サンプルサイト(demo/)を build/ に
 bun run package    # ライブラリを dist/ に
 bun run check      # 型チェック(TypeScript 7)
 bun run test:unit  # 計算の単体テスト(bun test)
-bun run test       # ブラウザでの操作テスト(Playwright。Svelte 版とフレームワークなしの両方)
+bun run test       # ブラウザでの操作テスト(Playwright。Svelte とフレームワークなしのサンプルの両方)
 ```
 
 `m` への push でテストが通ると、サンプルサイトを GitHub Pages へ、ビルド済みライブラリを `release` ブランチへ置きます。

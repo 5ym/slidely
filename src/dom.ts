@@ -1,13 +1,17 @@
 import { setAttrs, SliderCore, type SliderOptions } from './core.js';
 
+const instances = new WeakMap<Element, SliderCore>();
+
 /**
- * 既存の DOM にスライダーを付ける。root の中から次の要素を探して属性と操作をつなぐ。
+ * 既存の DOM にスライダーを付ける(付いていればそれを返す)。root の中から次の要素を探して属性と操作をつなぐ。
  *
  * - `[data-slidely-viewport]`(必須): スクロールするコンテナ。直下の要素がスライド
  * - `[data-slidely-prev]` / `[data-slidely-next]` / `[data-slidely-play]`: 各ボタン
  * - `[data-slidely-dots]`: 中にドットのボタンをページ数だけ作る
  */
 export function createSlider(root: HTMLElement, options?: SliderOptions) {
+	const existing = instances.get(root);
+	if (existing) return existing;
 	const viewport = root.querySelector<HTMLElement>('[data-slidely-viewport]');
 	if (!viewport) throw new Error('[data-slidely-viewport] が見つかりません');
 	const slider = new SliderCore(options);
@@ -40,34 +44,43 @@ export function createSlider(root: HTMLElement, options?: SliderOptions) {
 		}
 	};
 
+	instances.set(root, slider);
 	root.addEventListener('click', onClick);
-	slider.track(() => root.removeEventListener('click', onClick));
-	slider.subscribe(render);
-	slider.connectRoot(root);
+	slider.track(() => {
+		root.removeEventListener('click', onClick);
+		instances.delete(root);
+	});
+	// 利用側の id を viewport から読むので、属性を書く前につなぐ
 	slider.connectViewport(viewport);
+	slider.connectRoot(root);
+	slider.subscribe(render);
 	render();
 	return slider;
 }
 
-const started = new WeakSet<Element>();
+/** 数として読めない値は無視する */
+const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
 /**
- * `[data-slidely]` の要素すべてに createSlider を付ける(2 回目以降は新しい要素だけ)。
+ * `[data-slidely]` の要素すべてに createSlider を付け、新しく付けたものを返す。付けられない要素はエラーを出して飛ばす。
  * 設定は `data-slidely-autoplay="0"` / `data-slidely-rewind="false"` / `data-slidely-duration="300"` で渡す
  */
 export function autoInit(scope: ParentNode = document) {
 	const sliders: SliderCore[] = [];
 	for (const root of scope.querySelectorAll<HTMLElement>('[data-slidely]')) {
-		if (started.has(root)) continue;
-		started.add(root);
-		const { slidelyAutoplay: autoplay, slidelyRewind: rewind, slidelyDuration: duration } = root.dataset;
-		sliders.push(
-			createSlider(root, {
-				autoplay: autoplay ? Number(autoplay) : undefined,
-				rewind: rewind ? rewind !== 'false' : undefined,
-				duration: duration ? Number(duration) : undefined
-			})
-		);
+		if (instances.has(root)) continue;
+		const { slidelyAutoplay, slidelyRewind, slidelyDuration } = root.dataset;
+		try {
+			sliders.push(
+				createSlider(root, {
+					autoplay: num(slidelyAutoplay),
+					rewind: slidelyRewind ? slidelyRewind !== 'false' : undefined,
+					duration: num(slidelyDuration)
+				})
+			);
+		} catch (error) {
+			console.error(error, root);
+		}
 	}
 	return sliders;
 }

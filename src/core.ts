@@ -84,7 +84,7 @@ let uid = 0;
 /**
  * フレームワークに依存しないスライダーの本体。状態と操作、要素に付ける属性を持つ。
  * 要素は connectRoot / connectViewport でつなぎ、状態の変化は subscribe で受け取る。
- * DOM にそのまま使うなら createSlider を、Svelte なら slidely/svelte を使う
+ * ふつうは createSlider / autoInit から使う
  */
 export class SliderCore {
 	/** 現在(ボタン等で移動中なら移動先)のスライド番号 */
@@ -331,6 +331,8 @@ export class SliderCore {
 	connectViewport(node: HTMLElement) {
 		adoptBaseStyles();
 		this.#viewport = node;
+		// 利用側が付けた id があればそれを使う(aria-controls もそろえる)
+		if (node.id) this.#viewportId = node.id;
 		// 横方向の指の動きは JS で受け取り、ネイティブアプリのページングのように送る。
 		// 縦スクロールとピンチズームはブラウザに任せる(JS が動く前はネイティブのスワイプで動く)
 		node.style.touchAction = 'pan-y pinch-zoom';
