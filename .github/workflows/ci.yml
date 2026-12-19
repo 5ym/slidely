@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: package.json # packageManager の版 (bun check は 1.5 から)
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run test:unit
@@ -90,7 +90,7 @@ jobs:
           # 利用側で不要な開発用の設定は落とす
           find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -r dist README.md LICENSE out/
-          jq 'del(.scripts, .devDependencies)' package.json > out/package.json
+          jq 'del(.scripts, .devDependencies, .packageManager)' package.json > out/package.json
 
           cd out
           git add -A

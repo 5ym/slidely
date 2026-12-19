@@ -1,5 +1,6 @@
 {
-	// .svelte を TS に変換して bun check に検査させる (--runExternalCode が要る。無いと TS18068 で落ちる)
+	// .svelte を TS に変換して bun check に検査させる (--runExternalCode が要る。無いと TS18068 で落ちる)。
+	// 変換は Node で動き、script は @typescript/native (TS 7.1) で読む
 	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",

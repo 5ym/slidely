@@ -110,7 +110,7 @@ bun install
 bun run dev        # 開発サーバー
 bun run build      # サンプルサイト(demo/)を build/ に
 bun run package    # ライブラリを dist/ に
-bun run check      # 型チェック(TypeScript 7)
+bun run check      # 型チェック(bun check。Bun 1.5 以上。.svelte は Node と @typescript/native で読む)
 bun run test:unit  # 計算の単体テスト(bun test)
 bun run test       # ブラウザでの操作テスト(Playwright。Svelte とフレームワークなしのサンプルの両方)
 ```
