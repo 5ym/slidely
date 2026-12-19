@@ -4,7 +4,7 @@ import { carousel } from './helpers';
 declare const slidely: typeof import('../src/index');
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('./vanilla.html');
+	await page.goto('./');
 });
 
 test('autoInit は付けられない要素を飛ばして残りに付け、2 回目は新しい要素だけ', async ({ page }) => {
@@ -32,7 +32,7 @@ test('autoInit は付けられない要素を飛ばして残りに付け、2 回
 
 test('destroy するとボタンでは動かなくなる', async ({ page }) => {
 	const c = carousel(page);
-	// 付いているものを返すので、vanilla.ts で付けた基本カルーセルが外れる
+	// 付いているものを返すので、main.ts で付けた基本カルーセルが外れる
 	await page.evaluate(() => slidely.createSlider(document.querySelector<HTMLElement>('#hero')!).destroy());
 	await c.root.locator('[data-slidely-next]').click();
 	await page.waitForTimeout(600);

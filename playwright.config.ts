@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// vite preview の既定 (4173) は他のアプリとぶつかりやすいので避ける
+// 他のアプリの既定のポートとぶつかりにくい番号
 const port = Number(process.env.TEST_PORT ?? 4317);
 
 export default defineConfig({
@@ -16,10 +16,8 @@ export default defineConfig({
 		browserName: 'chromium',
 		trace: 'retain-on-failure'
 	},
-	// ビルド済みのサンプルサイトに対してテストする。
-	// bun run 経由だと終了時に preview が残って待たされるので vite を直接起動する
 	webServer: {
-		command: `./node_modules/.bin/vite build && exec ./node_modules/.bin/vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+		command: 'bun run build && exec bun scripts/serve.ts',
 		url: `http://127.0.0.1:${port}/`,
 		reuseExistingServer: !process.env.CI
 	}
