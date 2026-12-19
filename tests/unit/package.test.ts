@@ -22,6 +22,6 @@ test.each(Object.entries(pkg.exports))('exports %s', async (_, target) => {
 	expect(Object.keys(await import(at(target.default).href)).sort()).toEqual(names);
 	const dts = await Bun.file(at(target.types)).text();
 	for (const n of names) {
-		expect(dts).toMatch(new RegExp(`export\\s+(declare\\s+)?(const|class|function)\\s+${n}\\b|export\\s*\\{[^}]*\\b${n}\\b`));
+		expect(dts).toMatch(new RegExp(`export\\s+(declare\\s+)?(const|class|function|type|interface)\\s+${n}\\b|export\\s*\\{[^}]*\\b${n}\\b`));
 	}
 });
