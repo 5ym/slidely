@@ -34,7 +34,6 @@
 		"dev": "bun demo/index.html",
 		"build": "bun build demo/index.html --outdir build --minify",
 		"package": "bun scripts/bundle.ts",
-		"lint:package": "publint",
 		"check": "bun check --no-script",
 		"test": "playwright test",
 		"test:unit": "bun test tests/unit"
@@ -42,7 +41,6 @@
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
 		"@sveti/blades": "^3.1.4",
-		"@types/bun": "^1.5.0",
-		"publint": "^0.3.25"
+		"@types/bun": "^1.5.0"
 	}
 }

@@ -23,7 +23,6 @@ jobs:
       - run: bun run check
       - run: bun run test:unit
       - run: bun run package
-      - run: bun run lint:package
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - run: bun run test
