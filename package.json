@@ -1,7 +1,8 @@
 {
 	"name": "slidely",
-	"version": "6.0.0",
+	"version": "6.0.1",
 	"type": "module",
+	"packageManager": "bun@1.5.0",
 	"description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのフレームワーク非依存のヘッドレススライダー",
 	"keywords": [
 		"slider",
@@ -20,8 +21,8 @@
 	"sideEffects": false,
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"default": "./dist/index.js"
+			"types": "./dist/slidely.d.ts",
+			"default": "./dist/slidely.js"
 		},
 		"./slidely.js": {
 			"types": "./dist/slidely.d.ts",
@@ -30,27 +31,18 @@
 		"./slidely.css": "./dist/slidely.css"
 	},
 	"scripts": {
-		"dev": "vite",
-		"build": "vite build",
-		"preview": "vite preview",
-		"package": "svelte-package -i src && bun scripts/bundle.ts",
+		"dev": "bun demo/index.html",
+		"build": "bun build demo/index.html --outdir build --minify",
+		"package": "bun scripts/bundle.ts",
 		"lint:package": "publint",
-		"check": "bun scripts/typecheck.ts",
+		"check": "bun check --no-script",
 		"test": "playwright test",
 		"test:unit": "bun test tests/unit"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
-		"@sveltejs/package": "^3.0.3",
-		"@sveltejs/ts-content-mapper": "^0.2.1",
-		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@sveti/blades": "^3.1.4",
-		"@types/bun": "^1.4.5",
-		"@types/node": "^26.6.12",
-		"@typescript/native": "npm:typescript@7.1.2",
-		"publint": "^0.3.25",
-		"svelte": "^5.61.1",
-		"typescript": "~6.0.3",
-		"vite": "^8.4.4"
+		"@types/bun": "^1.5.0",
+		"publint": "^0.3.25"
 	}
 }

@@ -1,6 +1,4 @@
 {
-	// .svelte を TS に変換して tsc 7 に検査させる (scripts/typecheck.ts)
-	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",
 		"lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -12,18 +10,10 @@
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
 		"verbatimModuleSyntax": true,
-		"types": ["svelte", "vite/client", "bun"],
+		"types": ["bun"],
 		"paths": {
 			"slidely": ["./src/index.ts"]
 		}
 	},
-	"include": [
-		"src/**/*.ts",
-		"demo/**/*.ts",
-		"demo/**/*.svelte",
-		"tests/**/*.ts",
-		"scripts/**/*.ts",
-		"vite.config.ts",
-		"playwright.config.ts"
-	]
+	"include": ["src/**/*.ts", "demo/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "playwright.config.ts"]
 }
