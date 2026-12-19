@@ -1,6 +1,6 @@
 {
   "name": "slidely",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "type": "module",
   "description": "フリックの速さに合わせて素早く収まる、scroll-snap ベースのフレームワーク非依存のヘッドレススライダー",
   "keywords": [
@@ -20,8 +20,8 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/slidely.d.ts",
+      "default": "./dist/slidely.js"
     },
     "./slidely.js": {
       "types": "./dist/slidely.d.ts",

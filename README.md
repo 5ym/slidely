@@ -5,7 +5,7 @@ A headless slider whose flicks land faster the harder you flick: on release, the
 フリックの速さに合わせて素早く収まる、ヘッドレスのスライダー。土台はブラウザのスクロールと CSS scroll-snap で、
 指(タッチ・ペン)とマウスのドラッグだけ JS が受け持ちます。フレームワークに依存しません。
 
-動作サンプル: https://5ym.github.io/slidely/(フレームワークなし: [vanilla.html](https://5ym.github.io/slidely/vanilla.html))
+動作サンプル: https://5ym.github.io/slidely/
 
 ## 仕組み
 
@@ -110,9 +110,9 @@ bun install
 bun run dev        # 開発サーバー
 bun run build      # サンプルサイト(demo/)を build/ に
 bun run package    # ライブラリを dist/ に
-bun run check      # 型チェック(TypeScript 7)
+bun run check      # 型チェック
 bun run test:unit  # 計算の単体テスト(bun test)
-bun run test       # ブラウザでの操作テスト(Playwright。Svelte とフレームワークなしのサンプルの両方)
+bun run test       # ブラウザでの操作テスト(Playwright)
 ```
 
 `m` への push でテストが通ると、サンプルサイトを GitHub Pages へ、ビルド済みライブラリを `release` ブランチへ置きます。
