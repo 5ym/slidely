@@ -27,7 +27,7 @@ JS が読み込まれる前も、基本の CSS(`slidely.css`)があればブラ�
 
 ## インストール
 
-npm には公開していません。GitHub の `release` ブランチ(ビルド済み)から入れます。`#v6.0.0` のようにタグで固定できます。
+npm には公開していません (使うのは今のところ自分のアプリだけで、`release` ブランチで足りるため。公開するときは danything の org に移してから)。GitHub の `release` ブランチ(ビルド済み)から入れます。`#v6.0.0` のようにタグで固定できます。
 
 ```shell
 bun add github:5ym/slidely#release
